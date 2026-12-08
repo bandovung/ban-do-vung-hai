@@ -396,6 +396,18 @@ async function load(){
  }catch(e){
   document.getElementById('status').textContent='Đã tải ranh giới nhưng chưa tải được bảng đối chiếu tỉnh cũ: '+e.message;
  }
+ // Chỉ giữ các xã/phường mới có nguồn gốc từ 8 tỉnh cũ thuộc Vùng 2.
+ // Những địa bàn thuộc các tỉnh cũ khác sẽ không được đưa vào bản đồ.
+ const includedOldProvinces=new Set([
+  'Phú Yên','Bình Định','Quảng Ngãi','Quảng Nam',
+  'Đà Nẵng','Thừa Thiên Huế','Quảng Trị','Quảng Bình'
+ ]);
+ const totalLoaded=all.length;
+ const unmatched=all.filter(f=>!f.properties.__oldProvince).length;
+ all.splice(0,all.length,...all.filter(f=>includedOldProvinces.has(f.properties.__oldProvince)));
+ if(!all.length){
+  throw Error('Không xác định được xã/phường thuộc 8 tỉnh cũ. Bảng đối chiếu xã cũ - xã mới có thể chưa tải được hoặc mã địa bàn không khớp.');
+ }
  features=all;
  layer=L.geoJSON({type:'FeatureCollection',features},{style:sty,onEachFeature:(f,l)=>{
   layersById.set(idOf(f),l);
@@ -414,7 +426,7 @@ async function load(){
  map.fitBounds(layer.getBounds(),{padding:[12,12]});
   setTimeout(()=>map.invalidateSize(true),250);
   renderList();refreshLabels();drawMapNotes();
- document.getElementById('status').textContent='Đã tải '+features.length+' xã/phường từ '+(provinces.length-failures.length)+'/6 tỉnh/thành.'+(failures.length?' Chưa tải được: '+failures.join(' | '):'');
+ document.getElementById('status').textContent='Đã tải '+features.length+' xã/phường thuộc 8 tỉnh cũ (đã loại '+(totalLoaded-features.length)+' địa bàn ngoài Vùng 2).'+(unmatched?' Có '+unmatched+' địa bàn chưa đối chiếu được nên không hiển thị.':'')+(failures.length?' Chưa tải được dữ liệu một số tỉnh/thành mới: '+failures.join(' | '):'');
 }
 load().catch(err=>{document.getElementById('status').textContent='Không tải được dữ liệu ranh giới: '+err.message+'. Hãy thử mở lại khi có Internet.';document.getElementById('items').innerHTML='<div class="small" style="padding:10px">Tải dữ liệu bản đồ thất bại. Kiểm tra kết nối Internet rồi tải lại trang.</div>'});
 
